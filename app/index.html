@@ -205,7 +205,7 @@ footer.site{padding-block:2rem;border-top:1px solid var(--line);color:var(--mute
   <div class="band faq" id="faq">
    <h2 style="margin-bottom:1rem">Questions people ask</h2>
    <details><summary>Is this real insurance?</summary><p>Not yet. Tend is a working test version on Solana's test network and uses test money only. A real version would run as a registered mutual fund or with a licensed insurer.</p></details>
-   <details><summary>How do you know it rained?</summary><p>A rainfall reading for your area is recorded on Solana, where anyone can check it. The program only pays out if the reading is above the level you chose.</p></details>
+   <details><summary>How do you know it rained?</summary><p>Every morning Tend records yesterday's rainfall for each area on Solana, using free weather data from Open-Meteo, so anyone can check it. The program only pays out if the reading is at or above the level you chose. Weather data is modelled for the area, so it can differ a little from the rain on your street.</p></details>
    <details><summary>Do I need to know about crypto?</summary><p>No. You see dollars, cover and payouts. The wallet is created for you.</p></details>
    <details><summary>What if it never rains hard?</summary><p>Then you keep your cover and get a share of what is left at the end of the season.</p></details>
   </div>
@@ -288,11 +288,11 @@ footer.site{padding-block:2rem;border-top:1px solid var(--line);color:var(--mute
      <div class="gauge" id="gauge" style="margin-bottom:3.2rem"></div>
     </div>
     <div class="demo" style="margin-top:1.2rem">
-     <div class="label">Demo control for your team</div>
-     <h3 style="margin-block:.2rem .5rem">Send a pretend rain reading</h3>
-     <p class="mute" style="margin-bottom:.7rem">In the real app a daily reading is recorded automatically. Slide to pick rainfall, then send it.</p>
+     <div class="label">Try it now</div>
+     <h3 style="margin-block:.2rem .5rem">Simulate a rain day</h3>
+     <p class="mute" style="margin-bottom:.7rem">Real rainfall is recorded for every area each morning. To see a payout without waiting for a storm, slide to pick a rainfall and simulate a rain day.</p>
      <div class="row"><input type="range" id="rain" min="0" max="80" value="45" aria-label="Rainfall in millimetres" style="flex:1;min-width:180px"><b id="rain-val" style="min-width:5rem;text-align:right">45 mm</b></div>
-     <div class="row" style="margin-top:.8rem"><span class="mute" id="rain-hint"></span><button class="btn dark" id="send-rain">Send rain reading</button></div>
+     <div class="row" style="margin-top:.8rem"><span class="mute" id="rain-hint"></span><button class="btn dark" id="send-rain">Simulate rain day</button></div>
     </div>
    </div>
 

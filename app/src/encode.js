@@ -59,3 +59,9 @@ export function decodePolicy(data) {
 }
 
 export function rentMinimum(dataLen) { return (dataLen + 128) * 6960; }
+
+// Rain reading: 8 + zone u8 + day u32 + mm u16
+export function decodeRain(data) {
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  return { zone: v.getUint8(8), day: v.getUint32(9, true), mm: v.getUint16(13, true) };
+}

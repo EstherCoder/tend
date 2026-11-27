@@ -34,7 +34,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#ov'))cl
 function alertText(){var n=S.user?S.user.name:'friend',z=S.user?S.user.zone.split(', ')[1]:'your area';
   return S.user&&S.user.lang==='ny'?'Muli bwanji '+n+'. Mvula yagwa kwambiri lero. Malipiro anu a madola '+PAYOUT+' afika.'
    :'Hello '+n+'. It rained heavily in '+z+' today. Your payout of '+PAYOUT+' dollars has arrived.'}
-function speak(t){if(!S.user||S.user.sound==='off')return;try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=S.user.lang==='ny'?'ny':'en-GB';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+var audio=null;
+function postApi(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+function deviceVoice(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=S.user.lang==='ny'?'ny':'en-GB';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function speak(t){if(!S.user||S.user.sound==='off')return;
+  try{if(audio){audio.pause();audio=null}}catch(e){}
+  postApi('/api/voice',{text:t,lang:S.user.lang==='ny'?'ny':'en'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){audio=new Audio(URL.createObjectURL(b));return audio.play()}).catch(function(){deviceVoice(t)})}
 
 /* routing */
 function go(n){if(location.hash==='#'+n)route();else location.hash=n}
@@ -118,8 +123,6 @@ $('#rain').addEventListener('input',rainHint);
 
 /* live data from Solana */
 var busy=false,refreshing=false;
-function adminKey(){try{var r=localStorage.getItem('tend-admin');return r?JSON.parse(r):null}catch(e){return null}}
-function setAdminKey(a){try{if(a)localStorage.setItem('tend-admin',JSON.stringify(a));else localStorage.removeItem('tend-admin')}catch(e){}}
 function currentView(){var n=(location.hash||'').slice(1);return APP_VIEWS.indexOf(n)>=0?n:null}
 function refresh(){
   if(!S.user||!S.in||refreshing)return;refreshing=true;
@@ -128,21 +131,22 @@ function refresh(){
     if(st.pool){S.members=st.pool.members;S.daysPaid=st.pool.payoutsMade}
     if(st.policy){var p=st.policy;S.cover={mm:p.thresholdMm,zone:p.zoneId,until:p.expiresAt*1000,paid:p.totalPaidLamports/1e7}}else{S.cover=null}
     save();var v=currentView();if(v&&v!=='profile'&&!busy)render(v);
+    return chain.listReadings(30).then(function(rs){var z=S.cover?S.cover.zone:Math.max(0,ZONES.indexOf(S.user.zone));
+      var mine=rs.filter(function(r){return r.zone===z}).slice(0,7).reverse().map(function(r){return r.mm});while(mine.length<7)mine.unshift(0);S.rainWeek=mine;
+      S.readings=rs.slice(0,6).map(function(r){var d=new Date(r.day*1000);return {zone:ZONES[r.zone]||'Area '+r.zone,mm:r.mm,note:'Recorded on Solana',when:d.toLocaleDateString(undefined,{day:'numeric',month:'short'}),mine:r.zone===z}});
+      save();var v2=currentView();if(v2&&v2!=='profile'&&!busy)render(v2)}).catch(function(){})
   }).catch(function(){toast('Could not reach the test network. Showing saved numbers.')}).then(function(){refreshing=false});
 }
 window.addEventListener('focus',refresh);
 function proofLink(sig){return '<a href="'+chain.explorer(sig)+'" target="_blank" rel="noopener">View on Solana Explorer</a>'}
 function copyText(t){try{navigator.clipboard.writeText(t).then(function(){toast('Copied')},function(){toast('Press and hold the text to copy')})}catch(e){toast('Select the text to copy')}}
 
-/* send a rain reading (team demo, needs the admin key) */
+/* simulate a rain day (demo). The server records it and pays out if the rules are met. */
 $('#send-rain').addEventListener('click',function(){
-  var admin=adminKey();
-  if(!admin){modal('<h2>Admin key needed</h2><p class="mute" style="margin-bottom:1rem">Rain readings are recorded by the Tend admin wallet. Add the admin key under Me, then Admin tools. This is only for the team demo.</p><button class="btn block" id="m-me">Open Me</button><button class="btn ghost block" id="m-x" style="margin-top:.6rem">Close</button>');
-    $('#m-me').onclick=function(){closeModal();go('profile')};$('#m-x').onclick=closeModal;return}
   var btn=this,v=+$('#rain').value,covered=coverActive(),eligible=covered&&v>=S.cover.mm;
   var zone=S.cover?S.cover.zone:Math.max(0,ZONES.indexOf(S.user.zone));
-  busy=true;btn.disabled=true;btn.textContent='Sending to Solana...';
-  chain.adminRain(admin,S.user.wallet,zone,v,eligible).then(function(r){
+  busy=true;btn.disabled=true;btn.textContent='Recording on Solana...';
+  postApi('/api/rain',{wallet:S.user.wallet,mm:v}).then(function(x){return x.json().then(function(j){if(!j.ok)throw new Error(j.error||'Something went wrong');return j})}).then(function(r){eligible=!!r.paid;
     S.rainWeek=S.rainWeek.slice(1).concat([v]);
     S.readings.unshift({zone:ZONES[zone]||S.user.zone,mm:v,note:eligible?'Your payout was sent':'Your test reading',when:'Just now',mine:true,sig:r.sig});S.readings=S.readings.slice(0,6);
     if(eligible){S.lastAlert=alertText();S.history.unshift({t:Date.now(),kind:'payout',title:'Rain day payout',sub:v+' mm in '+(ZONES[zone]||''),amt:PAYOUT,sig:r.sig})}
@@ -158,7 +162,7 @@ $('#send-rain').addEventListener('click',function(){
       modal('<h2>Heavy rain, but no cover</h2><p class="mute" style="margin-bottom:1rem">'+v+' mm fell in '+esc(ZONES[zone]||'')+'. Without cover there is no payout. Get cover now to be protected next time.</p><button class="btn block" id="m-cover">Get cover</button><button class="btn ghost block" id="m-x" style="margin-top:.6rem">Not now</button>');
       $('#m-cover').onclick=function(){closeModal();go('cover')};$('#m-x').onclick=closeModal}
     else toast(v+' mm recorded on Solana. Not enough rain for a payout.');
-  }).catch(function(e){busy=false;toast(chain.friendly(e))}).then(function(){btn.disabled=false;btn.textContent='Send rain reading'});
+  }).catch(function(e){busy=false;toast(e&&e.message&&!/fetch|Network|JSON/i.test(e.message)?e.message:'Could not reach the server. Try again.')}).then(function(){btn.disabled=false;btn.textContent='Simulate rain day'});
 });
 
 /* free test money */
@@ -171,7 +175,8 @@ function faucetHelp(){
     '<button class="btn ghost block" id="m-ref" style="margin-top:.6rem">I got it, refresh</button>');
   $('#m-copy').onclick=function(){copyText(S.user.wallet)};$('#m-ref').onclick=function(){closeModal();refresh()}}
 function fundWallet(quiet){
-  chain.airdrop(S.user.wallet,0.5).then(function(){if(!quiet)toast('Test money added');refresh()}).catch(function(){if(!quiet)faucetHelp()})}
+  postApi('/api/faucet',{wallet:S.user.wallet}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw 0;if(!quiet)toast(j.already?'You already have test money':'Test money added');setTimeout(refresh,1500)})
+    .catch(function(){chain.airdrop(S.user.wallet,0.5).then(function(){if(!quiet)toast('Test money added');refresh()}).catch(function(){if(!quiet)faucetHelp()})})}
 function tryFundQuietly(){setTimeout(function(){if(S.user)fundWallet(true)},300)}
 $('#h-faucet').addEventListener('click',function(){toast('Asking the test faucet...');fundWallet(false)});
 
@@ -212,11 +217,11 @@ function rPool(){$('#p-bal').textContent=money(S.poolBal);var days=Math.floor(S.
   $('#p-meter').style.width=Math.min(100,S.poolBal/Math.max(1,S.poolBal+PAYOUT*20)*100)+'%';
   $('#p-health').textContent='Enough to pay '+days+' more rain day'+(days===1?'':'s')+'. '+(days>100?'The pool is healthy.':days>10?'The pool is okay.':'The pool is getting low.');
   $('#p-mem').textContent=S.members;$('#p-days').textContent=S.daysPaid;
-  $('#readings').innerHTML=S.readings.length?S.readings.map(function(r){return '<div class="item"><div><b>'+esc(r.zone)+'</b><span class="mute">'+esc(r.when)+(r.sig?' · <a href="'+chain.explorer(r.sig)+'" target="_blank" rel="noopener">proof</a>':'')+'</span></div><div style="text-align:right"><b class="amt">'+r.mm+' mm</b><span class="pill '+(r.mine?'sun':'')+'">'+esc(r.note)+'</span></div></div>'}).join(''):'<div class="empty">No rain readings yet. Readings recorded on this device appear here.</div>'}
+  $('#readings').innerHTML=S.readings.length?S.readings.map(function(r){return '<div class="item"><div><b>'+esc(r.zone)+'</b><span class="mute">'+esc(r.when)+(r.sig?' · <a href="'+chain.explorer(r.sig)+'" target="_blank" rel="noopener">proof</a>':'')+'</span></div><div style="text-align:right"><b class="amt">'+r.mm+' mm</b><span class="pill '+(r.mine?'sun':'')+'">'+esc(r.note)+'</span></div></div>'}).join(''):'<div class="empty">No rain readings yet. Readings recorded on Solana appear here.</div>'}
 
 /* profile */
 function rProfile(){var u=S.user;$('#pr-name').textContent=u.name;$('#pr-phone').textContent=u.phone;$('#pr-work').textContent=u.work;$('#pr-addr').textContent=short(u.wallet);
-  $('#pr-zone').value=u.zone;$('#pr-lang').value=u.lang;$('#pr-sound').value=u.sound;adminState()}
+  $('#pr-zone').value=u.zone;$('#pr-lang').value=u.lang;$('#pr-sound').value=u.sound}
 $('#pr-save').addEventListener('click',function(){S.user.zone=$('#pr-zone').value;S.user.lang=$('#pr-lang').value;S.user.sound=$('#pr-sound').value;save();toast('Saved')});
 $('#replay').addEventListener('click',function(){var t=S.lastAlert||alertText();modal('<h2>Voice message</h2><div class="receipt"><p>'+esc(t)+'</p></div><p class="mute" style="margin-block:.8rem;font-size:.85rem">This uses your device voice. Natural ElevenLabs voices are planned.</p><button class="btn block" id="m-ok">Close</button>');$('#m-ok').onclick=closeModal;speak(t)});
 $('#signout').addEventListener('click',function(){S.in=false;save();toast('Signed out');go('home')});
@@ -226,16 +231,6 @@ function extraBtn(label,fn){var b=document.createElement('button');b.className='
 extraBtn('Copy wallet address',function(){copyText(S.user.wallet)});
 extraBtn('Back up wallet key',function(){modal('<h2>Your wallet key</h2><p class="mute" style="margin-bottom:.8rem">This key controls your test wallet. Keep it private. It only holds test money.</p><div class="receipt"><div class="mono" id="m-key">'+esc(JSON.stringify(S.user.secret))+'</div></div><button class="btn block" id="m-copy" style="margin-top:1rem">Copy key</button><button class="btn ghost block" id="m-ok" style="margin-top:.6rem">Close</button>');$('#m-copy').onclick=function(){copyText(JSON.stringify(S.user.secret))};$('#m-ok').onclick=closeModal});
 extraBtn('Reset demo data',function(){modal('<h2>Reset everything on this device?</h2><p class="mute" style="margin-bottom:1rem">This removes your test wallet and saved data from this browser. Back up your wallet key first if you want it again.</p><button class="btn dark block" id="m-yes">Yes, reset</button><button class="btn ghost block" id="m-no" style="margin-top:.6rem">Keep my data</button>');$('#m-no').onclick=closeModal;$('#m-yes').onclick=function(){S=fresh();save();closeModal();toast('Reset done');go('home')}});
-
-/* admin tools (team demo only) */
-var ap=document.createElement('div');ap.className='panel';ap.style.marginTop='1rem';
-ap.innerHTML='<h3>Admin tools (team demo)</h3><p class="mute" style="margin:.3rem 0 .8rem">Paste the admin wallet key to send rain readings. It stays in this browser and is never uploaded.</p><div class="field"><label for="pr-admin">Admin key</label><input id="pr-admin" type="password" autocomplete="off" placeholder="[12,34,56,...]"></div><p class="err" id="pr-admin-err" role="alert"></p><div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn" id="pr-admin-save">Save key</button><button class="btn ghost" id="pr-admin-clear">Remove key</button></div><p class="mute" id="pr-admin-state" style="margin-top:.6rem"></p>';
-$('#v-profile').appendChild(ap);
-function adminState(){var k=adminKey(),el=$('#pr-admin-state');if(!el)return;try{el.textContent=k?'Admin key saved for wallet '+short(chain.addressFromSecret(k))+'.':'No admin key on this device.'}catch(e){el.textContent='Saved key looks invalid.'}}
-$('#pr-admin-save').addEventListener('click',function(){var err=$('#pr-admin-err');err.textContent='';
-  try{var a=JSON.parse($('#pr-admin').value.trim());if(!Array.isArray(a)||a.length!==64)throw 0;chain.addressFromSecret(a);setAdminKey(a);$('#pr-admin').value='';toast('Admin key saved');adminState()}
-  catch(e){err.textContent='That is not a valid key. It should be a list of 64 numbers in square brackets.'}});
-$('#pr-admin-clear').addEventListener('click',function(){setAdminKey(null);toast('Admin key removed');adminState()});
 
 route();
 })();
