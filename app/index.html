@@ -1,13 +1,365 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tend</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<title>Tend</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>[hidden]{display:none!important}
+img{max-width:100%}
+
+/* Layout: phone-first app shell; wide screens get a landing page, then a centered app column with side nav */
+:root{
+  --rain:#0E3C6E; --rain-2:#1F5E9E; --rain-soft:#E3EEF8;
+  --sun:#F7B731; --sun-soft:#FFF3D0;
+  --paper:#F5F8FB; --card:#FFFFFF; --ink:#12263D; --mute:#5D7189; --line:#D9E3EE;
+  --ok:#1E8E5A; --ok-soft:#DDF3E8; --warn:#B4540A; --warn-soft:#FDE8D4;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.15;margin:0;text-wrap:balance;color:var(--rain)}
+h1{font-size:clamp(2.2rem,7vw,3.6rem)} h2{font-size:clamp(1.5rem,4vw,2.1rem)} h3{font-size:1.15rem}
+p{margin:0}
+a{color:var(--rain-2)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1080px;margin:0 auto}
+.screen[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:999px;padding:.8rem 1.5rem;
+  font-weight:800;cursor:pointer;background:var(--sun);color:var(--rain);text-decoration:none;min-height:48px;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)} .btn:active{transform:none}
+.btn.dark{background:var(--rain);color:#fff}
+.btn.ghost{background:transparent;color:var(--rain);box-shadow:inset 0 0 0 2px var(--rain)}
+.btn.block{width:100%} .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.pill{display:inline-block;border-radius:999px;padding:.15rem .7rem;font-size:.8rem;font-weight:800;background:var(--rain-soft);color:var(--rain)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.sun{background:var(--sun-soft);color:#7A5200}
+.label{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.mute{color:var(--mute)}
+.logo{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--display);font-weight:600;font-size:1.5rem;color:var(--rain);text-decoration:none;background:none;border:0;cursor:pointer;padding:0}
+.logo img{height:36px;width:auto}
+.testbar{background:var(--rain);color:#fff;text-align:center;font-size:.85rem;font-weight:700;padding:.45rem 1rem;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)))}
+/* landing */
+.top{display:flex;align-items:center;justify-content:space-between;padding-block:1rem;gap:1rem;flex-wrap:wrap}
+.top nav{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+.top nav a{font-weight:700;text-decoration:none;color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:center;padding-block:2.5rem 3.5rem}
+.hero p.lead{font-size:1.2rem;color:var(--mute);margin-block:1rem 1.6rem;max-width:34rem}
+.hero .ctas{display:flex;gap:.8rem;flex-wrap:wrap}
+.sample{background:var(--rain);border-radius:28px;padding:1.6rem;color:#fff;position:relative;overflow:hidden}
+.sample .label{color:#A9C6E6}
+.sample h3{color:#fff;font-size:2rem;margin-block:.3rem .6rem}
+.sample .drops{position:absolute;right:-30px;top:-24px;width:110px;opacity:.12;pointer-events:none}
+.sample .row{display:flex;justify-content:space-between;border-top:1px solid #ffffff33;padding-block:.6rem;font-weight:700}
+.band{padding-block:3rem;border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:1.6rem}
+.step{background:var(--card);border-radius:22px;padding:1.4rem;border:1px solid var(--line)}
+.step .ic{width:52px;height:52px;border-radius:16px;background:var(--sun-soft);display:grid;place-items:center;margin-bottom:.8rem}
+.step .ic svg{width:28px;height:28px}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-top:1.4rem}
+.who div{background:var(--rain-soft);border-radius:18px;padding:1rem;font-weight:800;color:var(--rain)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+.faq details{border-bottom:1px solid var(--line);padding-block:.9rem}
+.faq summary{font-weight:800;cursor:pointer;color:var(--rain)}
+.faq p{margin-top:.5rem;color:var(--mute)}
+footer.site{padding-block:2rem;border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
+/* auth + forms */
+.auth{max-width:460px;margin:0 auto;padding-block:1.5rem 3rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:1.5rem}
+.field{display:grid;gap:.35rem;margin-bottom:1rem}
+.field label{font-weight:800;font-size:.9rem}
+.field input,.field select{border:2px solid var(--line);border-radius:14px;padding:.75rem .9rem;background:#fff;min-height:48px;width:100%}
+.field input:focus,.field select:focus{border-color:var(--rain-2);outline:none}
+.err{color:var(--warn);font-weight:700;font-size:.9rem;min-height:1.3em}
+.dots{display:flex;gap:.4rem;margin-bottom:1rem}
+.dots i{flex:1;height:6px;border-radius:6px;background:var(--line)} .dots i.on{background:var(--sun)}
+.choice{display:grid;gap:.6rem}
+.choice button{text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:.9rem 1rem;cursor:pointer;display:flex;justify-content:space-between;gap:1rem;align-items:center}
+.choice button[aria-pressed="true"]{border-color:var(--rain);background:var(--rain-soft)}
+.choice b{display:block}
+/* app shell */
+.shell{display:grid;grid-template-columns:220px 1fr;gap:2rem;max-width:1080px;margin:0 auto;padding-block:1rem 6rem}
+.side{position:sticky;top:1rem;align-self:start;display:grid;gap:.3rem}
+.side .logo{margin-bottom:1rem}
+.side button.nav{display:flex;align-items:center;gap:.7rem;background:none;border:0;border-radius:16px;padding:.7rem 1rem;font-weight:800;color:var(--mute);cursor:pointer;text-align:left}
+.side button.nav svg{width:22px;height:22px}
+.side button.nav[aria-current="page"]{background:var(--rain);color:#fff}
+.tabs{display:none}
+.main{min-width:0;display:grid;gap:1.2rem;align-content:start}
+.head{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.who-chip{display:flex;align-items:center;gap:.6rem;background:none;border:0;cursor:pointer;padding:0}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--sun);color:var(--rain);display:grid;place-items:center;font-family:var(--display);font-size:1.2rem}
+.status{border-radius:30px;padding:1.6rem;background:var(--rain);color:#fff;position:relative;overflow:hidden}
+.status.off{background:#fff;color:var(--ink);border:2px dashed var(--rain-2)}
+.status.off h2{color:var(--rain)}
+.status h2{color:#fff;font-size:clamp(1.9rem,6vw,2.6rem);margin-block:.3rem .5rem}
+.status .label{color:#A9C6E6} .status.off .label{color:var(--mute)}
+.status .meta{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1rem;font-weight:700}
+.status .meta span small{display:block;font-weight:600;opacity:.75;font-size:.78rem}
+.status .cta{margin-top:1.1rem}
+.cloud{position:absolute;right:-34px;top:-26px;width:120px;opacity:.12;pointer-events:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:1.1rem}
+.stat b{display:block;font-family:var(--display);font-size:1.8rem;color:var(--rain);font-weight:600;font-variant-numeric:tabular-nums}
+.gauge{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:.6rem;position:relative}
+.gauge .bar{flex:1;background:var(--rain-soft);border-radius:10px 10px 4px 4px;position:relative;min-height:6px}
+.gauge .bar.hit{background:var(--rain-2)}
+.gauge .bar span{position:absolute;bottom:-2.7rem;left:0;right:0;text-align:center;font-size:.72rem;color:var(--mute);font-weight:700}
+.gauge .line{position:absolute;left:0;right:0;border-top:2px dashed var(--sun)}
+.demo{background:var(--sun-soft);border-radius:24px;padding:1.2rem;border:2px solid var(--sun)}
+.demo input[type=range]{width:100%;accent-color:var(--rain)}
+.demo .row{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.list{display:grid;gap:.6rem}
+.item{display:flex;justify-content:space-between;gap:1rem;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.9rem 1rem}
+.item b{display:block}
+.amt{font-family:var(--display);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.amt.in{color:var(--ok)}
+.meter{height:14px;border-radius:14px;background:var(--rain-soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--rain-2);border-radius:14px}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:22px;padding:1.6rem;text-align:center;color:var(--mute)}
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:#0b24408c;display:grid;place-items:end center;z-index:30;padding:1rem}
+.sheet{background:#fff;border-radius:28px;padding:1.6rem;width:min(520px,100%);max-height:90vh;overflow:auto;padding-bottom:max(1.6rem,env(safe-area-inset-bottom,0px))}
+.sheet h2{margin-bottom:.6rem}
+.sheet .big{font-size:3rem;text-align:center}
+.toast{position:fixed;left:50%;bottom:max(90px,calc(env(safe-area-inset-bottom,0px) + 90px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:.7rem 1.2rem;font-weight:700;z-index:40;max-width:90vw}
+.receipt{background:var(--paper);border-radius:16px;padding:1rem;font-size:.9rem}
+.receipt .row{display:flex;justify-content:space-between;gap:1rem;padding-block:.2rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;word-break:break-all}
+@media (max-width:820px){
+  .hero,.two{grid-template-columns:1fr} .steps{grid-template-columns:1fr} .who{grid-template-columns:1fr 1fr}
+  .shell{grid-template-columns:1fr;padding-bottom:7rem} .side{display:none}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:20;
+    padding:.3rem max(8px,env(safe-area-inset-right,0px)) max(.4rem,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .tabs button{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:.7rem;font-weight:800;color:var(--mute);padding:.4rem 0;cursor:pointer;min-height:52px}
+  .tabs button svg{width:24px;height:24px}
+  .tabs button[aria-current="page"]{color:var(--rain)}
+  .grid2{grid-template-columns:1fr}
+  .overlay{place-items:end center}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.500 4.500 6 7.600 6 11a6 6 0 0 1-12 0c0-3.400 2.500-6.500 6-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M9.500 9.500h4a1.800 1.800 0 0 1 0 3.500h-3a1.800 1.800 0 0 0 0 3.500h4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-umb" viewBox="0 0 24 24"><path d="M3 12a9 8 0 0 1 18 0c-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0-1.500-1.200-3-1.200-4.500 0C6 10.800 4.500 10.800 3 12zM12 12v6a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-pool" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="2.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 15c3 0 5 1.500 5 4.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="cloud" viewBox="0 0 100 60"><path d="M25 52a18 18 0 0 1 2-36 24 24 0 0 1 46 6 15 15 0 0 1 0 30z" fill="#fff"/></symbol>
+</svg>
+
+<!-- LANDING -->
+<section class="screen" id="s-home">
+ <div class="testbar">Test version on Solana devnet. Test money only.</div>
+ <div class="wrap">
+  <header class="top">
+   <a class="logo" href="#home" aria-label="Tend home"><img src="/logo.png" alt="Tend" style="height:56px;width:auto"></a>
+   <nav><a href="#how" data-jump="how">How it works</a><a href="#who" data-jump="who">Who it's for</a><a href="#faq" data-jump="faq">Questions</a>
+    <button class="btn ghost" data-go="signin" style="padding:.5rem 1.1rem;min-height:40px">Sign in</button></nav>
+  </header>
+  <div class="hero">
+   <div>
+    <span class="pill sun">Rain-day cover for people who work outdoors</span>
+    <h1 style="margin-top:.9rem">Rain stops your work. Not your income.</h1>
+    <p class="lead">Pay a few cents a week. When heavy rain hits your area, a payout lands in your wallet automatically. No forms. No waiting. No one to convince.</p>
+    <div class="ctas"><button class="btn" data-go="join">Get cover</button><button class="btn ghost" data-go="signin">I already have an account</button></div>
+   </div>
+   <div class="sample" aria-label="Example of the home screen">
+    <svg class="drops"><use href="#cloud"/></svg>
+    <div class="label">Example</div>
+    <h3>Covered today ☂️</h3>
+    <p style="color:#CFE0F3">Rain level you picked: 35 mm</p>
+    <div style="margin-top:1rem">
+     <div class="row"><span>Heavy rain in Kamwala</span><span>48 mm</span></div>
+     <div class="row"><span>Payout sent</span><span style="color:var(--sun)">+ $5.00</span></div>
+     <div class="row"><span>Time to arrive</span><span>about 20 seconds</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="band" id="how">
+   <h2>Three steps. That's all.</h2>
+   <div class="steps">
+    <div class="step"><div class="ic"><svg style="color:var(--rain)"><use href="#i-umb"/></svg></div><h3>Pick your cover</h3><p class="mute">Choose your area and how much rain counts as a rain day. Pay by the week.</p></div>
+    <div class="step"><div class="ic"><svg style="color:var(--rain)"><use href="#i-drop"/></svg></div><h3>Rain is measured</h3><p class="mute">Rainfall in your area is checked every day and written down where everyone can see it.</p></div>
+    <div class="step"><div class="ic"><svg style="color:var(--rain)"><use href="#i-coin"/></svg></div><h3>Payout arrives</h3><p class="mute">If rain passes your level, your payout is sent to you, and a voice message tells you in your language.</p></div>
+   </div>
+  </div>
+  <div class="band two" id="who">
+   <div><h2>Made for people who earn outdoors</h2><p class="mute" style="margin-top:.7rem">When it pours, customers stay home and work stops. Tend covers part of that lost day.</p></div>
+   <div class="who" style="margin-top:0"><div>Market stall traders</div><div>Licensed bike and tuk-tuk riders</div><div>Delivery riders</div><div>Outdoor shift workers</div></div>
+  </div>
+  <div class="band two">
+   <div><h2>Owned by its members</h2><p class="mute" style="margin-top:.7rem">Everyone's weekly payments go into one shared pool. You can see the balance any time. If the season is dry, what's left is shared back as a bonus.</p></div>
+   <div class="panel"><div class="label">Shared pool, example</div><b class="amt" style="font-size:2.2rem;color:var(--rain)">$1,284.50</b><div class="meter" style="margin-block:.6rem"><i style="width:82%"></i></div><p class="mute">214 members. Enough to pay 256 rain days.</p></div>
+  </div>
+  <div class="band faq" id="faq">
+   <h2 style="margin-bottom:1rem">Questions people ask</h2>
+   <details><summary>Is this real insurance?</summary><p>Not yet. Tend is a working test version on Solana's test network and uses test money only. A real version would run as a registered mutual fund or with a licensed insurer.</p></details>
+   <details><summary>How do you know it rained?</summary><p>A rainfall reading for your area is recorded on Solana, where anyone can check it. The program only pays out if the reading is above the level you chose.</p></details>
+   <details><summary>Do I need to know about crypto?</summary><p>No. You see dollars, cover and payouts. The wallet is created for you.</p></details>
+   <details><summary>What if it never rains hard?</summary><p>Then you keep your cover and get a share of what is left at the end of the season.</p></details>
+  </div>
+  <footer class="site"><a href="https://github.com/EstherCoder/tend" target="_blank" rel="noopener">GitHub</a></footer>
+ </div>
+</section>
+
+<!-- SIGN IN -->
+<section class="screen" id="s-signin" hidden>
+ <div class="auth">
+  <p style="padding-block:1rem"><a class="logo" href="#home"><img src="/icon.png" alt="">Tend</a></p>
+  <div class="panel">
+   <h2>Welcome back</h2><p class="mute" style="margin:.4rem 0 1.2rem">Sign in with your phone number. This is a demo, so any 6 digits work as the code.</p>
+   <form id="f-signin" novalidate>
+    <div class="field"><label for="si-phone">Phone number</label><input id="si-phone" inputmode="tel" placeholder="097 123 4567" autocomplete="tel"></div>
+    <div class="field" id="si-code-wrap" hidden><label for="si-code">6-digit code</label><input id="si-code" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+    <p class="err" id="si-err" role="alert"></p>
+    <button class="btn block" id="si-btn" type="submit">Send me a code</button>
+   </form>
+   <p class="mute" style="margin-top:1rem;text-align:center">New here? <a href="#join">Get cover</a></p>
+  </div>
+ </div>
+</section>
+
+<!-- JOIN -->
+<section class="screen" id="s-join" hidden>
+ <div class="auth">
+  <p style="padding-block:1rem"><a class="logo" href="#home"><img src="/icon.png" alt="">Tend</a></p>
+  <div class="panel">
+   <div class="dots"><i class="on" id="d1"></i><i id="d2"></i><i id="d3"></i></div>
+   <div id="j1">
+    <h2>Tell us about you</h2><p class="mute" style="margin:.4rem 0 1.2rem">Takes one minute.</p>
+    <div class="field"><label for="j-name">Your first name</label><input id="j-name" placeholder="Mary" autocomplete="given-name"></div>
+    <div class="field"><label for="j-phone">Phone number</label><input id="j-phone" inputmode="tel" placeholder="097 123 4567" autocomplete="tel"></div>
+    <div class="field"><label for="j-work">What is your work?</label><select id="j-work"><option>Market stall trader</option><option>Licensed bike or tuk-tuk rider</option><option>Delivery rider</option><option>Outdoor shift worker</option></select></div>
+    <p class="err" id="j1-err" role="alert"></p>
+    <button class="btn block" id="j1-next">Continue</button>
+   </div>
+   <div id="j2" hidden>
+    <h2>Where do you work?</h2><p class="mute" style="margin:.4rem 0 1.2rem">Rain is measured for this area.</p>
+    <div class="field"><label for="j-zone">Area</label><select id="j-zone"></select></div>
+    <div class="field"><label for="j-lang">Voice message language</label><select id="j-lang"><option value="en">English</option><option value="ny">Nyanja (sample wording)</option></select></div>
+    <p class="err" id="j2-err" role="alert"></p>
+    <div style="display:flex;gap:.6rem"><button class="btn ghost" id="j2-back">Back</button><button class="btn block" id="j2-next">Continue</button></div>
+   </div>
+   <div id="j3" hidden>
+    <h2>Your wallet is ready</h2><p class="mute" style="margin:.4rem 0 1rem">We made a free test wallet for you. It holds your cover money and your payouts.</p>
+    <div class="receipt"><div class="row"><span>Wallet</span><b class="mono" id="j-addr">-</b></div><div class="row"><span>Test dollars</span><b>$10.00</b></div><div class="row"><span>Network</span><b>Solana devnet</b></div></div>
+    <button class="btn block" id="j3-go" style="margin-top:1.2rem">Choose my cover</button>
+   </div>
+  </div>
+ </div>
+</section>
+<!-- APP -->
+<section class="screen" id="s-app" hidden>
+ <div class="testbar">Test money on Solana devnet</div>
+ <div class="shell">
+  <aside class="side" aria-label="Main">
+   <button class="logo" data-go="app"><img src="/icon.png" alt="">Tend</button>
+   <button class="nav" data-go="app"><svg><use href="#i-home"/></svg>Home</button>
+   <button class="nav" data-go="cover"><svg><use href="#i-umb"/></svg>My cover</button>
+   <button class="nav" data-go="payouts"><svg><use href="#i-hist"/></svg>Payouts</button>
+   <button class="nav" data-go="pool"><svg><use href="#i-pool"/></svg>Shared pool</button>
+   <button class="nav" data-go="profile"><svg><use href="#i-user"/></svg>Me</button>
+  </aside>
+  <main class="main" id="main">
+
+   <div class="head"><div><div class="label" id="greet-day"></div><h2 id="greet">Hello</h2></div>
+    <button class="who-chip" data-go="profile" aria-label="Open my profile"><span class="avatar" id="avatar">M</span></button></div>
+
+   <!-- HOME -->
+   <div class="view" id="v-app">
+    <div id="status-slot"></div>
+    <div class="grid2" style="margin-top:1.2rem">
+     <div class="stat"><div class="label">My wallet</div><b id="h-bal">$0.00</b><div style="margin-top:.6rem"><button class="btn ghost" id="h-faucet" style="padding:.4rem 1rem;min-height:40px">Get free test dollars</button></div></div>
+     <div class="stat"><div class="label">Paid out to me this season</div><b id="h-paid">$0.00</b><p class="mute" id="h-paid-n">No rain days yet</p></div>
+    </div>
+    <div class="panel" style="margin-top:1.2rem">
+     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap"><h3>Rain this week in <span id="h-zone"></span></h3><span class="mute" id="h-line"></span></div>
+     <div class="gauge" id="gauge" style="margin-bottom:3.2rem"></div>
+    </div>
+    <div class="demo" style="margin-top:1.2rem">
+     <div class="label">Demo control for your team</div>
+     <h3 style="margin-block:.2rem .5rem">Send a pretend rain reading</h3>
+     <p class="mute" style="margin-bottom:.7rem">In the real app a daily reading is recorded automatically. Slide to pick rainfall, then send it.</p>
+     <div class="row"><input type="range" id="rain" min="0" max="80" value="45" aria-label="Rainfall in millimetres" style="flex:1;min-width:180px"><b id="rain-val" style="min-width:5rem;text-align:right">45 mm</b></div>
+     <div class="row" style="margin-top:.8rem"><span class="mute" id="rain-hint"></span><button class="btn dark" id="send-rain">Send rain reading</button></div>
+    </div>
+   </div>
+
+   <!-- COVER -->
+   <div class="view" id="v-cover" hidden>
+    <h2>My cover</h2>
+    <div id="cover-active" style="margin-block:1rem"></div>
+    <h3 style="margin-bottom:.7rem" id="cover-title">Choose how much rain counts</h3>
+    <div class="choice" id="levels"></div>
+    <div class="field" style="margin-top:1rem"><label for="weeks">How long?</label>
+     <select id="weeks"><option value="1">1 week</option><option value="4" selected>4 weeks</option><option value="12">12 weeks (season)</option></select></div>
+    <div class="receipt" id="quote"></div>
+    <p class="err" id="cover-err" role="alert" style="margin-top:.5rem"></p>
+    <button class="btn block" id="buy">Pay and start cover</button>
+   </div>
+
+   <!-- PAYOUTS -->
+   <div class="view" id="v-payouts" hidden>
+    <h2>Payouts and payments</h2>
+    <p class="mute" style="margin-block:.3rem 1rem">Everything that moved in or out of your wallet.</p>
+    <div class="list" id="history"></div>
+   </div>
+
+   <!-- POOL -->
+   <div class="view" id="v-pool" hidden>
+    <h2>Shared pool</h2>
+    <p class="mute" style="margin-block:.3rem 1rem">All members' weekly payments sit here. Anyone can check the balance.</p>
+    <div class="panel"><div class="label">Pool balance</div><b class="amt" id="p-bal" style="font-size:2.6rem;color:var(--rain)"></b>
+     <div class="meter" style="margin-block:.7rem"><i id="p-meter"></i></div><p class="mute" id="p-health"></p></div>
+    <div class="grid2" style="margin-top:1.2rem">
+     <div class="stat"><div class="label">Members</div><b id="p-mem"></b></div>
+     <div class="stat"><div class="label">Rain days paid this season</div><b id="p-days"></b></div>
+    </div>
+    <h3 style="margin-block:1.4rem .7rem">Recent rain readings</h3>
+    <div class="list" id="readings"></div>
+    <div class="panel" style="margin-top:1.2rem"><h3>If the season is dry</h3><p class="mute" style="margin-top:.3rem">Money left in the pool at the end of the season is shared back to members as a bonus. Members who had no payouts get the most.</p></div>
+   </div>
+
+   <!-- PROFILE -->
+   <div class="view" id="v-profile" hidden>
+    <h2>Me</h2>
+    <div class="panel" style="margin-block:1rem">
+     <div class="receipt"><div class="row"><span>Name</span><b id="pr-name"></b></div><div class="row"><span>Phone</span><b id="pr-phone"></b></div><div class="row"><span>Work</span><b id="pr-work"></b></div><div class="row"><span>Wallet</span><b class="mono" id="pr-addr"></b></div></div>
+    </div>
+    <div class="panel">
+     <div class="field"><label for="pr-zone">My area</label><select id="pr-zone"></select></div>
+     <div class="field"><label for="pr-lang">Voice message language</label><select id="pr-lang"><option value="en">English</option><option value="ny">Nyanja (sample wording)</option></select></div>
+     <div class="field"><label for="pr-sound">Voice alerts</label><select id="pr-sound"><option value="on">On</option><option value="off">Off</option></select></div>
+     <button class="btn block" id="pr-save">Save changes</button>
+     <p class="mute" style="margin-top:.7rem;font-size:.85rem">Nyanja wording is a sample and needs checking by a native speaker before real use.</p>
+    </div>
+    <div style="display:flex;gap:.6rem;margin-top:1rem;flex-wrap:wrap"><button class="btn ghost" id="replay">Hear my last alert</button><button class="btn ghost" id="signout">Sign out</button></div>
+   </div>
+  </main>
+ </div>
+ <nav class="tabs" aria-label="Main">
+  <button data-go="app"><svg><use href="#i-home"/></svg>Home</button>
+  <button data-go="cover"><svg><use href="#i-umb"/></svg>Cover</button>
+  <button data-go="payouts"><svg><use href="#i-hist"/></svg>Payouts</button>
+  <button data-go="pool"><svg><use href="#i-pool"/></svg>Pool</button>
+  <button data-go="profile"><svg><use href="#i-user"/></svg>Me</button>
+ </nav>
+</section>
+
+<div id="modal-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script type="module" src="/src/app.js"></script>
+</body>
 </html>
