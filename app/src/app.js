@@ -51,6 +51,7 @@ function alertText(){var n=S.user?S.user.name:'friend',z=S.user?S.user.zone.spli
   return S.user&&S.user.lang==='ny'?'Muli bwanji '+n+'. Mvula yagwa kwambiri lero. Malipiro anu a madola '+PAYOUT+' afika.'
    :'Hello '+n+'. It rained heavily in '+z+' today. Your payout of '+moneyWords(PAYOUT)+' has arrived.'}
 var audio=null;
+function syncMember(){var u=S.user;if(!u||u.phone==='0971234567')return;postApi('/api/member',{wallet:u.wallet,name:u.name,work:u.work,area:u.zone,lang:u.lang,currency:curCode()}).catch(function(){})}
 function postApi(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function deviceVoice(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=S.user.lang==='ny'?'ny':'en-GB';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
 function speak(t){if(!S.user||S.user.sound==='off')return;
@@ -108,7 +109,7 @@ $('#j1-next').addEventListener('click',function(){var nm=$('#j-name').value.trim
 $('#j2-back').addEventListener('click',function(){joinStep(1)});
 $('#j2-next').addEventListener('click',function(){J.zone=$('#j-zone').value;J.lang=$('#j-lang').value;joinStep(3)});
 $('#j3-go').addEventListener('click',function(){S.user={name:J.name,phone:J.phone,work:J.work,zone:J.zone,lang:J.lang,sound:'on',wallet:J.w.address,secret:J.w.secret};
-  S.in=true;S.bal=0;S.cover=null;S.history=[];save();J={};toast('Welcome to Tend, '+S.user.name);go('app');tryFundQuietly()});
+  S.in=true;S.bal=0;S.cover=null;S.history=[];save();J={};syncMember();toast('Welcome to Tend, '+S.user.name);go('app');tryFundQuietly()});
 
 /* render */
 var pickMM=35;
@@ -238,7 +239,7 @@ function rPool(){$('#p-bal').textContent=money(S.poolBal);var days=Math.floor(S.
 /* profile */
 function rProfile(){var u=S.user;$('#pr-name').textContent=u.name;$('#pr-phone').textContent=u.phone;$('#pr-work').textContent=u.work;$('#pr-addr').textContent=short(u.wallet);
   $('#pr-zone').value=u.zone;$('#pr-lang').value=u.lang;$('#pr-sound').value=u.sound;$('#pr-cur').value=curCode();var tm='';try{tm=localStorage.getItem('tend-theme')||''}catch(e){}$('#pr-theme').value=tm}
-$('#pr-save').addEventListener('click',function(){S.user.zone=$('#pr-zone').value;S.user.lang=$('#pr-lang').value;S.user.sound=$('#pr-sound').value;S.user.cur=$('#pr-cur').value;setTheme($('#pr-theme').value);save();toast('Saved');refresh()});
+$('#pr-save').addEventListener('click',function(){S.user.zone=$('#pr-zone').value;S.user.lang=$('#pr-lang').value;S.user.sound=$('#pr-sound').value;S.user.cur=$('#pr-cur').value;setTheme($('#pr-theme').value);save();syncMember();toast('Saved');refresh()});
 $('#replay').addEventListener('click',function(){var t=S.lastAlert||alertText();modal('<h2>Voice message</h2><div class="receipt"><p>'+esc(t)+'</p></div><p class="mute" style="margin-block:.8rem;font-size:.85rem">This uses your device voice. Natural ElevenLabs voices are planned.</p><button class="btn block" id="m-ok">Close</button>');$('#m-ok').onclick=closeModal;speak(t)});
 $('#signout').addEventListener('click',function(){S.in=false;save();toast('Signed out');go('home')});
 

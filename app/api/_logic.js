@@ -159,3 +159,21 @@ export async function realRainHandler(req, res, { chain, env, fetchImpl, now = D
   try { return res.status(200).json({ ok: true, ...(await realRainRun({ chain, env, fetchImpl, now })) }); }
   catch (e) { console.error(e); return fail(res, 500, String((e && e.message) || e).slice(0, 120)); }
 }
+
+/* Saves a member's public details (no phone number, no keys) to Supabase so the team can see who joined. */
+export const memberHandler = wrap(async (req, res, { chain, env, fetchImpl, now = Date.now() }) => {
+  if (req.method !== 'POST') return fail(res, 405, 'Use POST.');
+  const b = req.body || {};
+  if (!chain.isWallet(b.wallet)) return fail(res, 400, 'That wallet address is not valid.');
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return res.status(200).json({ ok: true, skipped: true });
+  if (tooSoon('member:' + b.wallet, 5_000, now)) return fail(res, 429, 'Slow down a little.');
+  const clean = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const row = { wallet: b.wallet, name: clean(b.name, 60), work: clean(b.work, 60), area: clean(b.area, 60), lang: clean(b.lang, 8), currency: clean(b.currency, 4), updated_at: new Date(now).toISOString() };
+  const r = await fetchImpl(env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/members?on_conflict=wallet', {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(row),
+  });
+  if (!r.ok) return fail(res, 502, 'Could not save your details.');
+  return res.status(200).json({ ok: true });
+});
