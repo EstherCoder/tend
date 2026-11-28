@@ -12,7 +12,23 @@ function fresh(){return {user:null,in:false,bal:0,cover:null,poolBal:0,members:0
 var S=load();
 function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&typeof o==='object')return Object.assign(fresh(),o)}}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function money(n){return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+var CUR={USD:{sym:'$',dec:2,word:'dollars'},ZMW:{sym:'K',dec:2,word:'kwacha'},KES:{sym:'KSh ',dec:0,word:'shillings'},NGN:{sym:'\u20A6',dec:0,word:'naira'}};
+var RATES={USD:1,ZMW:22,KES:129,NGN:1500};
+function curFor(zone){var c=String(zone||'').split(',')[0];return c==='Nairobi'?'KES':c==='Lagos'?'NGN':'ZMW'}
+function curCode(){var c=S.user&&S.user.cur;return CUR[c]?c:curFor(S.user&&S.user.zone)}
+function money(n){var c=curCode(),i=CUR[c],v=Number(n)*RATES[c];
+  return i.sym+v.toLocaleString('en-US',{minimumFractionDigits:i.dec,maximumFractionDigits:i.dec})}
+function moneyWords(n){var c=curCode(),v=Math.round(Number(n)*RATES[c]);return v+' '+CUR[c].word}
+(function loadRates(){try{var r=JSON.parse(localStorage.getItem('tend-rates')||'null');if(r&&r.r){for(var k in r.r)if(RATES[k]&&r.r[k]>0)RATES[k]=r.r[k]}
+  if(r&&Date.now()-r.t<432e5)return}catch(e){}
+  try{fetch('https://open.er-api.com/v6/latest/USD').then(function(x){return x.json()}).then(function(j){if(!j||!j.rates)return;var o={};['ZMW','KES','NGN'].forEach(function(k){if(j.rates[k]>0){RATES[k]=j.rates[k];o[k]=j.rates[k]}});
+    try{localStorage.setItem('tend-rates',JSON.stringify({t:Date.now(),r:o}))}catch(e){}}).catch(function(){})}catch(e){}})();
+/* light and dark */
+function themeNow(){var t=document.documentElement.getAttribute('data-theme');return t||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function setTheme(m){var d=document.documentElement;if(m==='light'||m==='dark')d.setAttribute('data-theme',m);else d.removeAttribute('data-theme');
+  try{if(m)localStorage.setItem('tend-theme',m);else localStorage.removeItem('tend-theme')}catch(e){}themeBtn()}
+function themeBtn(){var b=document.getElementById('theme-toggle');if(b)b.textContent=themeNow()==='dark'?'Light':'Dark'}
+(function(){var b=document.getElementById('theme-toggle');if(b)b.addEventListener('click',function(){setTheme(themeNow()==='dark'?'light':'dark')});themeBtn()})();
 function today(){return new Date().toISOString().slice(0,10)}
 function addr(){var c='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',s='';for(var i=0;i<44;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
 function sig(){return addr()+addr().slice(0,44)}
@@ -33,7 +49,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#ov'))cl
 /* voice */
 function alertText(){var n=S.user?S.user.name:'friend',z=S.user?S.user.zone.split(', ')[1]:'your area';
   return S.user&&S.user.lang==='ny'?'Muli bwanji '+n+'. Mvula yagwa kwambiri lero. Malipiro anu a madola '+PAYOUT+' afika.'
-   :'Hello '+n+'. It rained heavily in '+z+' today. Your payout of '+PAYOUT+' dollars has arrived.'}
+   :'Hello '+n+'. It rained heavily in '+z+' today. Your payout of '+moneyWords(PAYOUT)+' has arrived.'}
 var audio=null;
 function postApi(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function deviceVoice(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=S.user.lang==='ny'?'ny':'en-GB';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
@@ -221,8 +237,8 @@ function rPool(){$('#p-bal').textContent=money(S.poolBal);var days=Math.floor(S.
 
 /* profile */
 function rProfile(){var u=S.user;$('#pr-name').textContent=u.name;$('#pr-phone').textContent=u.phone;$('#pr-work').textContent=u.work;$('#pr-addr').textContent=short(u.wallet);
-  $('#pr-zone').value=u.zone;$('#pr-lang').value=u.lang;$('#pr-sound').value=u.sound}
-$('#pr-save').addEventListener('click',function(){S.user.zone=$('#pr-zone').value;S.user.lang=$('#pr-lang').value;S.user.sound=$('#pr-sound').value;save();toast('Saved')});
+  $('#pr-zone').value=u.zone;$('#pr-lang').value=u.lang;$('#pr-sound').value=u.sound;$('#pr-cur').value=curCode();var tm='';try{tm=localStorage.getItem('tend-theme')||''}catch(e){}$('#pr-theme').value=tm}
+$('#pr-save').addEventListener('click',function(){S.user.zone=$('#pr-zone').value;S.user.lang=$('#pr-lang').value;S.user.sound=$('#pr-sound').value;S.user.cur=$('#pr-cur').value;setTheme($('#pr-theme').value);save();toast('Saved');refresh()});
 $('#replay').addEventListener('click',function(){var t=S.lastAlert||alertText();modal('<h2>Voice message</h2><div class="receipt"><p>'+esc(t)+'</p></div><p class="mute" style="margin-block:.8rem;font-size:.85rem">This uses your device voice. Natural ElevenLabs voices are planned.</p><button class="btn block" id="m-ok">Close</button>');$('#m-ok').onclick=closeModal;speak(t)});
 $('#signout').addEventListener('click',function(){S.in=false;save();toast('Signed out');go('home')});
 
