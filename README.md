@@ -1,4 +1,21 @@
-**Tend is a working prototype on Solana devnet. It uses test money only and is not real insurance.**
+<p align="center">
+  <img src="app/public/logo.png" alt="Tend" width="260">
+</p>
+
+<h3 align="center">Rain-day income cover for people who work outdoors</h3>
+
+<p align="center">
+  Pay a little each week. Get paid automatically when it rains.<br>
+  <a href="https://tend-gena.vercel.app"><b>Try the live demo</b></a> &middot; Solana devnet &middot; test money only
+</p>
+
+<p align="center">
+  <img src="docs/screen-light.png" alt="Tend home screen in light mode" width="230">
+  &nbsp;&nbsp;
+  <img src="docs/screen-dark.png" alt="Tend payout screen in dark mode" width="230">
+</p>
+
+> **Tend is a working prototype on Solana devnet. It uses test money only and is not real insurance.**
 
 ## The problem
 
